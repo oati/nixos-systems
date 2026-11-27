@@ -13,7 +13,27 @@ in
   ];
 
   home-manager.users.${user} = {
-    home.packages = [ package ];
+    home.packages = [
+      package
+
+      # override binary in PATH
+      # if the service is running, run normally
+      # otherwise start the service
+      (
+        let
+          systemctl = lib.getExe' pkgs.systemd "systemctl";
+        in
+        lib.hiPrio (
+          pkgs.writers.writeDashBin "signal-desktop" ''
+            if ${systemctl} --user is-active --quiet signal-desktop.service; then
+              exec ${lib.getExe package} "$@"
+            else
+              exec ${systemctl} --user start signal-desktop.service
+            fi
+          ''
+        )
+      )
+    ];
 
     # autostart
     systemd.user.services.signal-desktop = {
@@ -29,7 +49,7 @@ in
       Service = {
         ExecStartPre = "${lib.getExe' pkgs.glib "gdbus"} wait --session org.kde.StatusNotifierWatcher";
         ExecStart = "${lib.getExe package} --start-in-tray";
-        Restart = "always";
+        Restart = "on-failure";
         RestartSec = "5s";
       };
       Install = {

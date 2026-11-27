@@ -139,6 +139,26 @@
         };
       };
 
+      home.packages = [
+        # override binary in PATH
+        # if the service is running, run normally
+        # otherwise start the service
+        (
+          let
+            systemctl = lib.getExe' pkgs.systemd "systemctl";
+          in
+          lib.hiPrio (
+            pkgs.writers.writeDashBin "vesktop" ''
+              if ${systemctl} --user is-active --quiet vesktop.service; then
+                exec ${lib.getExe config.programs.vesktop.package} "$@"
+              else
+                exec ${systemctl} --user start vesktop.service
+              fi
+            ''
+          )
+        )
+      ];
+
       # autostart
       systemd.user.services.vesktop = {
         Unit = {
@@ -153,7 +173,7 @@
         Service = {
           ExecStartPre = "${lib.getExe' pkgs.glib "gdbus"} wait --session org.kde.StatusNotifierWatcher";
           ExecStart = "${lib.getExe config.programs.vesktop.package} --start-minimized";
-          Restart = "always";
+          Restart = "on-failure";
           RestartSec = "5s";
         };
         Install = {
