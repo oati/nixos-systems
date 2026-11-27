@@ -175,6 +175,9 @@
           ExecStart = "${lib.getExe config.programs.vesktop.package} --start-minimized";
           Restart = "on-failure";
           RestartSec = "5s";
+          # chromium moves its main process into its own scope but leaves helpers behind
+          # SIGTERM only the main process, which shuts its helpers down itself
+          KillMode = "mixed";
         };
         Install = {
           WantedBy = [ "graphical-session.target" ];
