@@ -29,8 +29,7 @@
 
   # sudo alias for run0
   environment.systemPackages = [
-    (pkgs.writeScriptBin "sudo" ''
-      #!${lib.getExe pkgs.dash}
+    (pkgs.writers.writeDashBin "sudo" ''
       exec run0 "$@"
     '')
   ];
