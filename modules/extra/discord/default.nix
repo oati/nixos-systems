@@ -18,7 +18,7 @@
         package =
           let
             # see https://github.com/NixOS/nixpkgs/pull/591162
-            vesktop =
+            vesktop-unpatched =
               lib.warnIf (lib.versionAtLeast pkgs.vesktop.version "1.7.0")
                 "nixpkgs vesktop is now ${pkgs.vesktop.version}"
                 (
@@ -27,6 +27,19 @@
                     sha256 = "sha256-h/qxEl50yI7N/3NFlRL1QxfPMNx09lZwbE5dnfs1SM8=";
                   }) { }
                 );
+
+            vesktop = vesktop-unpatched.overrideAttrs (prevAttrs: {
+              # signal to the systemd service when the main window exists
+              # see ExecStartPost below
+              postPatch = (prevAttrs.postPatch or "") + ''
+                substituteInPlace src/main/mainWindow.ts --replace-fail \
+                'mainWin = createMainWindow();' \
+                'mainWin = createMainWindow();
+                if (process.env.VESKTOP_READY_FIFO)
+                    require("fs").writeFileSync(process.env.VESKTOP_READY_FIFO, "");'
+              '';
+            });
+
           in
           vesktop.override {
             withMiddleClickScroll = true;
@@ -141,22 +154,13 @@
 
       home.packages = [
         # override binary in PATH
-        # if the service is running, run normally
-        # otherwise start the service
-        (
-          let
-            systemctl = lib.getExe' pkgs.systemd "systemctl";
-          in
-          lib.hiPrio (
-            pkgs.writers.writeDashBin "vesktop" ''
-              if ${systemctl} --user is-active --quiet vesktop.service; then
-                exec ${lib.getExe config.programs.vesktop.package} "$@"
-              else
-                exec ${systemctl} --user start vesktop.service
-              fi
-            ''
-          )
-        )
+        # start the service, then run normally
+        (lib.hiPrio (
+          pkgs.writers.writeDashBin "vesktop" ''
+            systemctl --user start vesktop.service &&
+            exec ${lib.getExe config.programs.vesktop.package} "$@"
+          ''
+        ))
       ];
 
       # autostart
@@ -171,10 +175,19 @@
           Wants = [ "dbus.service" ];
         };
         Service = {
-          ExecStartPre = "${lib.getExe' pkgs.glib "gdbus"} wait --session org.kde.StatusNotifierWatcher";
+          Type = "exec";
+          RuntimeDirectory = "vesktop";
+          Environment = "VESKTOP_READY_FIFO=%t/vesktop/ready";
+          ExecStartPre = [
+            # wait for system tray dbus
+            "${lib.getExe' pkgs.glib "gdbus"} wait --session org.kde.StatusNotifierWatcher"
+            # create ready signal fifo
+            "${lib.getExe' pkgs.coreutils "mkfifo"} $VESKTOP_READY_FIFO"
+          ];
           ExecStart = "${lib.getExe config.programs.vesktop.package} --start-minimized";
+          # start job completes when fifo is closed
+          ExecStartPost = "${lib.getExe' pkgs.coreutils "cat"} $VESKTOP_READY_FIFO";
           Restart = "on-failure";
-          RestartSec = "5s";
           # chromium moves its main process into its own scope but leaves helpers behind
           # SIGTERM only the main process, which shuts its helpers down itself
           KillMode = "mixed";

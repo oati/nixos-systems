@@ -29,6 +29,7 @@ in
               exec ${lib.getExe package} "$@"
             else
               exec ${systemctl} --user start signal-desktop.service
+              exec ${lib.getExe package} "$@"
             fi
           ''
         )
