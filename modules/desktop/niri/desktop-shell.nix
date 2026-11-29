@@ -114,10 +114,9 @@
           ];
         };
         Service = {
-          ExecStartPre = "${pkgs.coreutils}/bin/sleep 1";
+          Type = "exec";
           ExecStart = "${lib.getExe pkgs.delta-shell} run";
           Restart = "always";
-          RestartSec = 1;
         };
         Install = {
           WantedBy = [ "graphical-session.target" ];
