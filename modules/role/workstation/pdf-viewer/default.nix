@@ -23,7 +23,8 @@
             rm $out/share/keys.config
 
             # make desktop entry open a new window
-            sed -i 's/^Exec=sioyek/& --new-window/' $out/share/applications/sioyek.desktop
+            substituteInPlace $out/share/applications/sioyek.desktop \
+              --replace-fail 'Exec=sioyek %f' 'Exec=sioyek --new-window %f'
           '';
         });
 

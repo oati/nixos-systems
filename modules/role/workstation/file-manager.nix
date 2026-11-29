@@ -6,12 +6,13 @@ let
     paths = [ pkgs.nautilus ];
 
     # make desktop entry open in new window
-    # remove DBusActivatable=true since it ignores Exec
+    # by removing DBusActivatable=true since it ignores Exec
     postBuild = ''
       pushd $out/share/applications
       rm org.gnome.Nautilus.desktop
-      cp ${pkgs.nautilus}/share/applications/org.gnome.Nautilus.desktop .
-      sed -i '/^DBusActivatable=true$/d' org.gnome.Nautilus.desktop
+      substitute ${pkgs.nautilus}/share/applications/org.gnome.Nautilus.desktop \
+        org.gnome.Nautilus.desktop \
+        --replace-fail $'DBusActivatable=true\n' ""
       popd
     '';
   };

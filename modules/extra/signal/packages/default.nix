@@ -21,14 +21,14 @@
             done
             popd
 
-            # lexend has no italics, so drop the italic faces and
-            # let chromium synthesise obliques from the upright ones
+            # lexend has no italics, so drop the italic faces
+            # and let chromium synthesize obliques faces from the upright ones
             sed -zi 's|@font-face *{[^@]*Italic\.woff2[^@]*}\n||g' stylesheets/_fontfaces.scss
 
             # and stop preloading the fonts they used
             sed -zi 's| *<link[^<]*Italic\.woff2[^<]*/\?>\n||g' background.html
 
-            # sed says nothing when it matches nothing, so fail on a surviving reference
+            # sed calls are silent when they match nothing, so fail on a surviving reference
             if grep -q 'Italic\.woff2' stylesheets/_fontfaces.scss background.html; then
               die "inter italics survived"
             fi
