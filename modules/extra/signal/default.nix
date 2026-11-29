@@ -5,7 +5,7 @@
   ...
 }:
 let
-  package = pkgs.signal-desktop.overrideAttrs (prevAttrs: {
+  signal = pkgs.signal-desktop.overrideAttrs (prevAttrs: {
     # signal to the systemd service when the main window exists
     # see ExecStartPost below
     postPatch = (prevAttrs.postPatch or "") + ''
@@ -24,14 +24,14 @@ in
 
   home-manager.users.${user} = {
     home.packages = [
-      package
+      signal
 
       # override binary in PATH
       # start the service, then run normally
       (lib.hiPrio (
         pkgs.writers.writeDashBin "signal-desktop" ''
           systemctl --user start signal-desktop.service &&
-          exec ${lib.getExe package} "$@"
+          exec ${lib.getExe signal} "$@"
         ''
       ))
     ];
@@ -57,7 +57,7 @@ in
           # create ready signal fifo
           "${lib.getExe' pkgs.coreutils "mkfifo"} $SIGNAL_READY_FIFO"
         ];
-        ExecStart = "${lib.getExe package} --start-in-tray";
+        ExecStart = "${lib.getExe signal} --start-in-tray";
         # start job completes when fifo is closed
         ExecStartPost = "${lib.getExe' pkgs.coreutils "cat"} $SIGNAL_READY_FIFO";
         Restart = "on-failure";

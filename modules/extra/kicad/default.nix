@@ -1,6 +1,6 @@
 { user, pkgs, ... }:
 let
-  package = pkgs.symlinkJoin {
+  kicad = pkgs.symlinkJoin {
     pname = "kicad-custom";
     inherit (pkgs.kicad) version meta;
     paths = [ pkgs.kicad ];
@@ -15,7 +15,7 @@ let
 in
 {
   home-manager.users.${user} = {
-    home.packages = [ package ];
+    home.packages = [ kicad ];
   };
 
   intransience.datastores.home.users.${user}.dirs = [

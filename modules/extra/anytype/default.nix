@@ -1,6 +1,6 @@
 { user, pkgs, ... }:
 let
-  package = pkgs.anytype;
+  anytype = pkgs.anytype;
 in
 {
   imports = [
@@ -8,11 +8,11 @@ in
   ];
 
   home-manager.users.${user} = {
-    home.packages = [ package ];
+    home.packages = [ anytype ];
 
     # prevent anytype from automatically creating bad desktop entry
     xdg.dataFile."applications/anytype.desktop" = {
-      source = "${package}/share/applications/anytype.desktop";
+      source = "${anytype}/share/applications/anytype.desktop";
       force = true;
     };
   };

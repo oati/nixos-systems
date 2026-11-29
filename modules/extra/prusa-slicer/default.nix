@@ -1,10 +1,10 @@
 { user, pkgs, ... }:
 let
-  package = pkgs.prusa-slicer;
+  prusa-slicer = pkgs.prusa-slicer;
 in
 {
   home-manager.users.${user} = {
-    home.packages = [ package ];
+    home.packages = [ prusa-slicer ];
   };
 
   intransience.datastores.home.users.${user}.dirs = [

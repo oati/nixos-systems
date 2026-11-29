@@ -10,7 +10,7 @@ let
     hash = "sha256-CdI4kabcREeMs+j9FuHwD98zZztOL6/652WtgSs6D/I=";
   };
 
-  package = pkgs.chirp.overrideAttrs (prevAttrs: {
+  chirp = pkgs.chirp.overrideAttrs (prevAttrs: {
     postInstall = (prevAttrs.postInstall or "") + ''
       cp ${armel-uv-k1-driver} \
         $out/${pkgs.python3.sitePackages}/chirp/drivers/F4HWN.py
@@ -19,7 +19,7 @@ let
 in
 {
   home-manager.users.${user} = {
-    home.packages = [ package ];
+    home.packages = [ chirp ];
 
     xdg.desktopEntries.chirp = {
       type = "Application";
@@ -30,9 +30,9 @@ in
         "Utility"
         "HamRadio"
       ];
-      icon = "${package}/${pkgs.python3.sitePackages}/chirp/share/chirp.ico";
+      icon = "${chirp}/${pkgs.python3.sitePackages}/chirp/share/chirp.ico";
 
-      exec = lib.getExe' package "chirp";
+      exec = lib.getExe' chirp "chirp";
       mimeType = [ "x-scheme-handler/chirp" ];
       startupNotify = true;
     };

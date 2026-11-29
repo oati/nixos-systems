@@ -1,10 +1,10 @@
 { user, pkgs, ... }:
 let
-  package = pkgs.iloader;
+  iloader = pkgs.iloader;
 in
 {
   home-manager.users.${user} = {
-    home.packages = [ package ];
+    home.packages = [ iloader ];
   };
 
   services.usbmuxd.enable = true;

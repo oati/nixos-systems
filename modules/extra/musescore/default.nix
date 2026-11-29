@@ -1,6 +1,6 @@
 { user, pkgs, ... }:
 let
-  package = pkgs.musescore;
+  musescore = pkgs.musescore;
 in
 {
   imports = [
@@ -10,7 +10,7 @@ in
   home-manager.users.${user} =
     { lib, ... }:
     {
-      home.packages = [ package ];
+      home.packages = [ musescore ];
 
       home.activation = {
         setMusescoreSettings =

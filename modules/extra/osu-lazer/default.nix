@@ -1,6 +1,6 @@
 { user, pkgs, ... }:
 let
-  package = pkgs.symlinkJoin {
+  osu-lazer = pkgs.symlinkJoin {
     name = "osu-lazer-bin-wrapped";
     inherit (pkgs.osu-lazer-bin) version meta;
 
@@ -26,7 +26,7 @@ in
   ];
 
   home-manager.users.${user} = {
-    home.packages = [ package ];
+    home.packages = [ osu-lazer ];
   };
 
   intransience.datastores.games.users.${user}.dirs = [

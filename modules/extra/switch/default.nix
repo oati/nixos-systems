@@ -1,10 +1,10 @@
 { user, pkgs, ... }:
 let
-  package = pkgs.ryubing;
+  ryubing = pkgs.ryubing;
 in
 {
   home-manager.users.${user} = {
-    home.packages = [ package ];
+    home.packages = [ ryubing ];
   };
 
   intransience.datastores.games.users.${user}.dirs = [
