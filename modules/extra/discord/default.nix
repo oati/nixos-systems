@@ -29,14 +29,21 @@
                 );
 
             vesktop = vesktop-unpatched.overrideAttrs (prevAttrs: {
-              # signal to the systemd service when the main window exists
-              # see ExecStartPost below
               postPatch = (prevAttrs.postPatch or "") + ''
+                # signal to the systemd service when the main window exists
+                # see ExecStartPost below
                 substituteInPlace src/main/mainWindow.ts --replace-fail \
                 'mainWin = createMainWindow();' \
                 'mainWin = createMainWindow();
                 if (process.env.VESKTOP_READY_FIFO)
                     require("fs").writeFileSync(process.env.VESKTOP_READY_FIFO, "");'
+
+                # let the systemd service restart vesktop instead of relaunching outside of it
+                # see RestartForceExitStatus below
+                substituteInPlace src/main/utils/relaunch.ts --replace-fail \
+                'export async function relaunch() {' \
+                'export async function relaunch() {
+                    if (process.env.VESKTOP_READY_FIFO) return app.exit(75);'
               '';
             });
 
@@ -188,6 +195,9 @@
           # start job completes when fifo is closed
           ExecStartPost = "${lib.getExe' pkgs.coreutils "cat"} $VESKTOP_READY_FIFO";
           Restart = "on-failure";
+          # exit status of patched relaunch
+          RestartForceExitStatus = "75";
+          SuccessExitStatus = "75";
           # chromium moves its main process into its own scope but leaves helpers behind
           # SIGTERM only the main process, which shuts its helpers down itself
           KillMode = "mixed";
