@@ -13,11 +13,7 @@
       };
 
       ignores = [
-        ".helix"
-
         "result"
-        ".envrc"
-        ".direnv"
       ];
     };
 

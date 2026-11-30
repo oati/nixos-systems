@@ -69,6 +69,11 @@
         };
       };
 
+      programs.git.ignores = [
+        # workspace config directory
+        ".helix"
+      ];
+
       xdg.mimeApps.defaultApplicationPackages = [
         config.programs.helix.package
       ];
