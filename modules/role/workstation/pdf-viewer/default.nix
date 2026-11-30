@@ -76,6 +76,10 @@
         };
       };
 
+      programs.git.ignores = [
+        "*.sioyek.annotations"
+      ];
+
       xdg.mimeApps.defaultApplicationPackages = [
         config.programs.sioyek.package
       ];
