@@ -10,9 +10,8 @@
         ngd = "nixos-generations delete";
         ngi = "nixos-generations diff";
 
-        nfu = "nix flake update";
-        nfuc = "nix flake update-follow --commit-lock-file";
-        nfuca = "nix flake update --commit-lock-file";
+        nfu = "nix flake update-follow --commit-lock-file";
+        nfua = "nix flake update --commit-lock-file";
       };
     };
   };
