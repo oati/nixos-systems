@@ -40,6 +40,7 @@
     erin-pc = erin-pc-small ++ [
       ./modules/extra/anytype
       ./modules/extra/claude-code
+      ./modules/extra/antigravity
       ./modules/extra/steam
       ./modules/extra/osu-lazer
       ./modules/extra/switch
