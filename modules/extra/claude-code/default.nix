@@ -6,6 +6,7 @@
 
       settings = {
         theme = "dark";
+        cleanupPeriodDays = 36500;
       };
     };
 
