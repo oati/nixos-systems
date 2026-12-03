@@ -5,10 +5,12 @@ in
 {
   imports = [
     ./musesounds.nix
+    ./style.nix
+    ./export.nix
   ];
 
   home-manager.users.${user} =
-    { lib, ... }:
+    { config, lib, ... }:
     {
       home.packages = [ musescore ];
 
@@ -37,6 +39,7 @@ in
 
               engraving = {
                 scoreColorInversion = true;
+                "style\\defaultStyleFile" = "${config.xdg.configHome}/MuseScore/styles/default.mss";
               };
             };
           in
@@ -50,7 +53,6 @@ in
                 ${(pkgs.formats.ini { }).generate "musescore-settings" settings} \
                 ~/.config/MuseScore/MuseScore4.ini
             '';
-
       };
     };
 }
