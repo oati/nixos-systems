@@ -27,8 +27,6 @@
       eval-cores = 0;
     };
 
-    # extraOptions = "";
-
     channel.enable = false;
 
     registry = {
