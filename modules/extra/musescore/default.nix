@@ -41,6 +41,10 @@ in
                 scoreColorInversion = true;
                 "style\\defaultStyleFile" = "${config.xdg.configHome}/MuseScore/styles/default.mss";
               };
+
+              iex_audioexport = {
+                "export\\audio\\mp3Bitrate" = 320; # default 128
+              };
             };
           in
           lib.hm.dag.entryAfter [ "writeBoundary" ]

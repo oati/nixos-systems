@@ -23,6 +23,7 @@
               --style: string
               --parts (-P)
               --dpi (-r): int
+              --bitrate (-b): int
               ...mscore_args: string
             ]: nothing -> nothing {
               let style_args: list<string> = if $style != null {
@@ -41,6 +42,7 @@
                 $style_args
                 (if $parts { [-P] })
                 (if $dpi != null { [-r ($dpi | into string)] })
+                (if $bitrate != null { [-b ($bitrate | into string)] })
                 $mscore_args
               ] | compact | flatten
 
@@ -80,6 +82,7 @@
               --style: string@complete-style  # override score style
               --parts (-P)                    # export score and parts (for pdf)
               --dpi (-r): int                 # output resolution in dpi (for images)
+              --bitrate (-b): int             # output bitrate in kbps (for mp3)
               --help (-h)                     # display the help message for this command
               ...mscore_args: string          # additional arguments passed directly to mscore
             ]: nothing -> nothing
