@@ -12,6 +12,47 @@ let
 
   musescoreVersion = "${lib.versions.major musescore.version}.${lib.versions.minor musescore.version}0";
 
+  customFontTags = [
+    # page and title metadata
+    "titleFontFace"
+    "subTitleFontFace"
+    "composerFontFace"
+    "lyricistFontFace"
+    "translatorFontFace"
+    "partInstrumentFontFace"
+    "frameFontFace"
+    "headerFontFace"
+    "footerFontFace"
+    "copyrightFontFace"
+    "pageNumberFontFace"
+
+    # instrument names
+    "longInstrumentFontFace"
+    "shortInstrumentFontFace"
+
+    # bar numbers
+    "measureNumberFontFace"
+    "measureNumberAlternateFontFace"
+    "mmRestRangeFontFace"
+
+    # rehearsal marks
+    "rehearsalMarkFontFace"
+
+    # chords
+    "chordSymbolAFontFace"
+    "chordSymbolBFontFace"
+    "nashvilleNumberFontFace"
+
+    # lyrics
+    "lyricsOddFontFace"
+    "lyricsEvenFontFace"
+
+    # tab and fret diagrams
+    "tabFretNumberFontFace"
+    "fretDiagramFingeringFontFace"
+    "fretDiagramFretNumberFontFace"
+  ];
+
   genFontStyle =
     pkgs.writers.writeNu "generate-musescore-font-style"
       # nu
@@ -67,10 +108,22 @@ let
         def main [
           styledef: path
           musescore_version: string
-          font?: string
+          --font: string
+          ...tags: string
         ]: nothing -> string {
-          get-fonts $styledef
-            | update font { |row| $font | default $row.font }
+          let default_fonts: table<tag: string, font: string> = get-fonts $styledef
+
+          let missing: list<string> = $tags | where { $in not-in $default_fonts.tag }
+          assert ($missing | is-empty) $"Unknown font tags: ($missing | str join ', ')"
+
+          $default_fonts
+            | update font { |row|
+              if $font != null and ($row.tag in $tags) {
+                $font
+              } else {
+                $row.font
+              }
+            }
             | make-mss $musescore_version
         }
       '';
@@ -82,11 +135,12 @@ let
       > $out
   '';
 
-  defaultStyle = pkgs.runCommand "musescore-custom.mss" { } ''
+  defaultStyle = pkgs.runCommand "musescore-default.mss" { } ''
     ${genFontStyle} \
       ${musescore.src}/src/engraving/style/styledef.cpp \
       ${lib.escapeShellArg musescoreVersion} \
-      ${lib.escapeShellArg scoreTextFont} \
+      --font ${lib.escapeShellArg scoreTextFont} \
+      ${lib.escapeShellArgs customFontTags} \
       > $out
   '';
 in
