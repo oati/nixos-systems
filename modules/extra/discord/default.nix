@@ -17,18 +17,7 @@
 
         package =
           let
-            # see https://github.com/NixOS/nixpkgs/pull/591162
-            vesktop-unpatched =
-              lib.warnIf (lib.versionAtLeast pkgs.vesktop.version "1.7.0")
-                "nixpkgs vesktop is now ${pkgs.vesktop.version}"
-                (
-                  pkgs.callPackage (builtins.fetchurl {
-                    url = "https://raw.githubusercontent.com/NixOS/nixpkgs/bc0a78f3ea29a3c4c895bff51724d43da71105a0/pkgs/by-name/ve/vesktop/package.nix";
-                    sha256 = "sha256-h/qxEl50yI7N/3NFlRL1QxfPMNx09lZwbE5dnfs1SM8=";
-                  }) { }
-                );
-
-            vesktop = vesktop-unpatched.overrideAttrs (prevAttrs: {
+            vesktop = pkgs.vesktop.overrideAttrs (prevAttrs: {
               postPatch = (prevAttrs.postPatch or "") + ''
                 # signal to the systemd service when the main window exists
                 # see ExecStartPost below
@@ -46,7 +35,6 @@
                     if (process.env.VESKTOP_READY_FIFO) return app.exit(75);'
               '';
             });
-
           in
           vesktop.override {
             withMiddleClickScroll = true;
