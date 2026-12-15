@@ -103,6 +103,11 @@
               VoiceChatDoubleClick.enabled = true;
 
               # sending messages
+              MessageLogger = {
+                enabled = true;
+                collapseDeleted = true;
+                inlineEdits = false;
+              };
               PreviewMessage.enabled = true;
               SendTimestamps.enabled = true;
               VoiceMessages.enabled = true;
