@@ -44,6 +44,9 @@
       extraConfig =
         # nu
         ''
+          # keep default keybindings
+          $env.config.keybindings = (config default).keybindings ++ $env.config.keybindings
+
           # run nushell command with elevated privileges
           def --wrapped nu0 [...args] {
             run0 nu -c ($args | str join " ")
