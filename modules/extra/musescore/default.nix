@@ -42,8 +42,8 @@ in
                 "style\\defaultStyleFile" = "${config.xdg.configHome}/MuseScore/styles/default.mss";
               };
 
-              iex_audioexport = {
-                "export\\audio\\mp3Bitrate" = 320; # default 128
+              export = {
+                "audio\\mp3Bitrate" = 320; # default 128
               };
             };
           in
