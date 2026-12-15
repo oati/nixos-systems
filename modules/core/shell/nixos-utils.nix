@@ -55,19 +55,9 @@
 
             if ($generations | is-not-empty) {
               run0 nix-env -p /nix/var/nix/profiles/system --delete-generations ...$generations
+              # clean up boot entries
+              run0 /nix/var/nix/profiles/system/bin/switch-to-configuration boot
             }
-
-            let boot_entries = run0 find /boot/loader/entries/ | lines
-              | where (str ends-with '.conf')
-              | where (path basename | str starts-with 'nixos-')
-              | where {
-                let gen: int = run0 cat $in | lines
-                  | parse --regex '^version Generation (\d+)' | first
-                  | get capture0 | into int
-                $gen in $generations
-              }
-
-            run0 rm ...$boot_entries
           }
 
           # delete all generations except current
