@@ -11,8 +11,10 @@
       enable = true;
       pinentry.package = pkgs.pinentry-gnome3;
 
-      defaultCacheTtl = 1200; # 20 minutes
-      maxCacheTtl = 7200; # 2 hours
+      # inactivity timeout
+      defaultCacheTtl = 2 * 24 * 60 * 60; # 2 days
+      # required entry
+      maxCacheTtl = 365 * 24 * 60 * 60; # 1 year
     };
 
     # needed for pinentry-gnome3
