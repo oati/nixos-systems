@@ -59,20 +59,24 @@ let
 
   defaultFonts = lib.mapAttrs (_: _: scoreTextFont) upstreamFonts;
 
-  genFontStyle =
-    pkgs.writers.writeNu "generate-musescore-font-style"
+  defaultStyle = defaultFonts // {
+    lyricsMinDistance = 1;
+  };
+
+  genStyle =
+    pkgs.writers.writeNu "generate-musescore-style"
       # nu
       ''
-        # generate musescore style from a { tag: font } json mapping
+        # generate musescore style from a { tag: value } json mapping
         def main [
           musescore_version: string
-          fonts_json: string
+          style_json: string
         ]: nothing -> string {
           let content: table<tag: string, content: list<string>> = (
-            $fonts_json
+            $style_json
             | from json
             | transpose tag content
-            | update content { [$in] }
+            | update content { [($in | into string)] }
           )
 
           let xml: string = (
@@ -96,11 +100,11 @@ let
       '';
 
   mkStyle =
-    name: fonts:
+    name: style:
     pkgs.runCommand "musescore-${name}.mss" { } ''
-      ${genFontStyle} \
+      ${genStyle} \
         ${lib.escapeShellArg musescoreVersion} \
-        ${lib.escapeShellArg (builtins.toJSON fonts)} \
+        ${lib.escapeShellArg (builtins.toJSON style)} \
         > $out
     '';
 in
@@ -108,7 +112,7 @@ in
   home-manager.users.${user} = {
     xdg.configFile = {
       "MuseScore/styles/upstream.mss".source = mkStyle "upstream" upstreamFonts;
-      "MuseScore/styles/default.mss".source = mkStyle "default" defaultFonts;
+      "MuseScore/styles/default.mss".source = mkStyle "default" defaultStyle;
     };
   };
 }
