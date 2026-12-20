@@ -8,75 +8,88 @@
   home-manager.users.${user} =
     { config, ... }:
     let
-      styleDir = "${config.xdg.configHome}/MuseScore/styles";
+      stylesDir = "${config.xdg.configHome}/MuseScore/styles";
 
       mscore-export =
         pkgs.writers.writeNuBin "mscore-export" { }
           # nu
           ''
-            const audio_extensions: list<string> = [mp3 wav flac ogg]
-            const style_dir: path = '${styleDir}'
+            const audio_extensions: list<string> = [mp3 wav flac ogg aac]
+            const styles_dir: path = '${stylesDir}'
 
-            def get-score-style [input: path]: nothing -> list<record> {
-              match (($input | path parse).extension | str lowercase) {
-                mscz => (
-                  ${lib.getExe' pkgs.p7zip "7z"} x -so $input score_style.mss
-                  | from xml
-                  | get content
-                  | where tag == Style
-                  | get 0?.content?
-                  | default []
+            # build xmlstarlet edit arguments from a .mss style file
+            def build-xmlstarlet-args [
+              style_file: path
+              --filter: string
+            ]: nothing -> list<string> {
+              let xpath_filter: string = if $filter != null {
+                # handle single quotes in $filter
+                let concat_args: string = (
+                  $filter
+                  | split row "'"
+                  | each { $"'($in)'" }
+                  | str join r#', "'", '#
                 )
-                mscx => (
-                  open --raw $input
-                  | from xml
-                  | get content
-                  | where tag == Score
-                  | get 0?.content?
-                  | default []
-                  | where tag == Style
-                  | get 0?.content?
-                  | default []
-                )
-                _ => {
-                  error make { msg: "--filter-font is only supported for .mscz and .mscx inputs" }
+                $"[. = concat\(($concat_args), \"\"\)]"
+              } else ""
+
+              open --raw $style_file
+              | from xml
+              | get content
+              | where tag == Style
+              | get 0?.content
+              | default []
+              | each { |row|
+                let value: string = $row.content.0?.content | default ""
+                [-u $"//Style/($row.tag)($xpath_filter)" -v $value]
+              }
+              | flatten
+            }
+
+            # patch styles in the main score and all parts of a .mscz archive in-place
+            def patch-mscz-styles [
+              mscz_file: path
+              style_file: path
+              --filter: string
+            ]: nothing -> nothing {
+              let xmlstarlet_args: list<string> = build-xmlstarlet-args $style_file --filter $filter
+              if ($xmlstarlet_args | is-empty) {
+                return
+              }
+
+              let mscz_file: path = $mscz_file | path expand
+              let extract_dir: path = mktemp -d
+
+              try {
+                do {
+                  cd $extract_dir
+
+                  # extract .mscz file
+                  ${lib.getExe pkgs.p7zip} x -y $mscz_file '*.mss' '*.mscx' -r | ignore
+
+                  let files: list<path> = glob '**/*.{mss,mscx}'
+                  if ($files | is-empty) {
+                    return
+                  }
+
+                  ${lib.getExe pkgs.xmlstarlet} ed -P --inplace ...$xmlstarlet_args ...$files
+                  ${lib.getExe pkgs.zip} -qrD $mscz_file .
                 }
+              } finally {
+                rm -rf $extract_dir
               }
             }
 
-            def filter-style [
-              style_path: path
-              input: path
-              filter_font: string
-            ]: nothing -> string {
-              let matching_tags: list<string> = (
-                get-score-style $input
-                | where { ($in.content.0?.content? | default "") == $filter_font }
-                | get tag
-              )
-
-              let filtered_xml: string = (
-                open --raw $style_path
-                | from xml
-                | update content.0.content { where tag in $matching_tags }
-                | to xml --indent 2
-              )
-
-              [
-                '<?xml version="1.0" encoding="UTF-8"?>'
-                $filtered_xml
-                ""
-              ]
-              | str join (char newline)
-            }
-
+            # run mscore headlessly to export
             def run-mscore [
-              input: path
-              output: path
-              parts: bool
-              extra_args: list<string>
+              source: path
+              target: path
+              args: list<string>
+              --parts
             ]: nothing -> nothing {
-              let is_audio: bool = (($output | path parse).extension | str lowercase) in $audio_extensions
+              let is_audio: bool = (
+                ($target | path parse).extension | str lowercase
+              ) in $audio_extensions
 
               with-env {
                 # render headlessly without connecting to a display server
@@ -89,95 +102,113 @@
                 XDG_DATA_HOME: (if $is_audio { $env.XDG_DATA_HOME? } else '${pkgs.emptyDirectory}')
               } {
                 if $parts {
-                  let output_parsed: record<parent: string, stem: string, extension: string> = (
-                    $output | path expand | path parse
-                  )
-                  let part_prefix: path = (
-                    $output_parsed.parent | path join $"($output_parsed.stem) - "
-                  )
-
-                  let job: path = (mktemp --suffix .json)
+                  let job_file: path = mktemp --suffix .json
 
                   try {
+                    let target: record = $target | path expand | path parse
+
                     [
                       {
-                        in: ($input | path expand)
+                        in: ($source | path expand)
                         out: [
-                          ($output | path expand)
+                          ($target | path join)
                           [
-                            $part_prefix
-                            $".($output_parsed.extension)"
+                            # part prefix
+                            ($target.parent | path join $"($target.stem) - ")
+                            # extension
+                            $".($target.extension)"
                           ]
                         ]
                       }
                     ]
                     | to json
-                    | save --force $job
+                    | save --force $job_file
 
-                    ${lib.getExe' pkgs.musescore "mscore"} ...$extra_args -j $job
-                  } catch {|err|
-                    rm --force $job
-                    error make $err.raw
+                    ${lib.getExe pkgs.musescore} ...$args -j $job_file
+                  } finally {
+                    rm -f $job_file
                   }
-
-                  rm --force $job
                 } else {
-                  ${lib.getExe' pkgs.musescore "mscore"} ...$extra_args -o $output $input
+                  ${lib.getExe pkgs.musescore} ...$args -o $target $source
                 }
               }
             }
 
+            # export a musescore file
             def main [
-              input: path
-              output: path
+              source: path
+              target: path
               --style: string
-              --filter-font: string
+              --filter-style: string
               --parts (-P)
               --dpi (-r): int
               --bitrate (-b): int
               ...mscore_args: string
             ]: nothing -> nothing {
-              if $filter_font != null and $style == null {
-                error make { msg: "--filter-font requires --style" }
+              if $filter_style != null and $style == null {
+                error make { msg: "--filter-style requires --style" }
               }
 
-              let base_args: list<string> = [
+              let args: list<string> = [
                 (if $dpi != null { [-r ($dpi | into string)] })
                 (if $bitrate != null { [-b ($bitrate | into string)] })
                 $mscore_args
               ] | compact | flatten
 
               if $style == null {
-                run-mscore $input $output $parts $base_args
+                run-mscore $source $target $args --parts=$parts
                 return
               }
 
-              let styles: list<string> = (
-                glob ($style_dir | path join '*.mss') | path parse | get stem
-              )
+              let styles: list<string> = glob ($styles_dir | path join '*.mss')
+              | path parse | get stem
 
               if $style not-in $styles {
-                error make { msg: $"invalid --style value '($style)': expected one of ($styles | str join ', ')" }
+                error make {
+                  msg: $"invalid --style value '($style)': expected one of ($styles | str join ', ')"
+                }
               }
 
-              let style_path: path = ($style_dir | path join $"($style).mss")
+              let style_file: path = {
+                parent: $styles_dir
+                stem: $style
+                extension: 'mss'
+              } | path join
 
-              if $filter_font == null {
-                run-mscore $input $output $parts [-S $style_path ...$base_args]
+              let source_ext: string = ($source | path parse).extension | str lowercase
+
+              if $source_ext not-in [mscz mscx] {
+                if $filter_style != null {
+                  error make { msg: "--filter-style is only supported for .mscz and .mscx inputs" }
+                }
+                run-mscore $source $target [-S $style_file ...$args] --parts=$parts
                 return
               }
 
-              let tmp_style: path = (mktemp --suffix .mss)
+              let temp_dir: path = mktemp -d
 
               try {
-                filter-style $style_path $input $filter_font | save --force $tmp_style
-                run-mscore $input $output $parts [-S $tmp_style ...$base_args]
-              } catch {|err|
-                rm --force $tmp_style
-                error make $err.raw
-              }
+                let temp_source: path = $temp_dir | path join $"score.($source_ext)"
+                cp $source $temp_source
 
-              rm --force $tmp_style
+                match $source_ext {
+                  mscz => {
+                    patch-mscz-styles $temp_source $style_file --filter $filter_style
+                  }
+                  mscx => {
+                    let xmlstarlet_args: list<string> = (
+                      build-xmlstarlet-args $style_file --filter $filter_style
+                    )
+                    if ($xmlstarlet_args | is-not-empty) {
+                      ${lib.getExe pkgs.xmlstarlet} ed -P --inplace ...$xmlstarlet_args $temp_source
+                    }
+                  }
+                }
+
+                run-mscore $temp_source $target $args --parts=$parts
+              } finally {
+                rm -rf $temp_dir
+              }
             }
           '';
     in
@@ -189,16 +220,17 @@
         # nu
         ''
           module mscore-export {
+            # list available styles
             def complete-style []: nothing -> list<string> {
-              glob ('${styleDir}' | path join '*.mss') | path parse | get stem
+              glob ('${stylesDir}' | path join '*.mss') | path parse | get stem
             }
 
-            # export a musescore file headlessly
+            # export a musescore file
             export extern main [
-              input: path                     # input score file
-              output: path                    # output file (format inferred from extension)
+              source: path                    # source score file
+              target: path                    # target file (format inferred from extension)
               --style: string@complete-style  # override score style
-              --filter-font: string           # only replace style tags currently set to this font
+              --filter-style: string          # only replace style tags currently set to this value
               --parts (-P)                    # export score and individual parts
               --dpi (-r): int                 # output resolution in dpi (for images)
               --bitrate (-b): int             # output bitrate in kbps (for mp3)

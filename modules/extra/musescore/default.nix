@@ -45,6 +45,10 @@ in
               export = {
                 "audio\\mp3Bitrate" = 320; # default 128
               };
+
+              iex_audioexport = {
+                "export\\audio\\mp3Bitrate" = 320; # default 128
+              };
             };
           in
           lib.hm.dag.entryAfter [ "writeBoundary" ]
