@@ -24,6 +24,9 @@
 
       # wayland event viewer
       pkgs.wev
+
+      # `notify-send` for desktop notifications
+      pkgs.libnotify
     ];
   };
 
