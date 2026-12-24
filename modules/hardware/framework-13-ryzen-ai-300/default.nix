@@ -21,6 +21,7 @@
     ../common/wifi.nix
     ../common/bluetooth.nix
     ../common/audio.nix
+    ../common/thunderbolt.nix
   ];
 
   nixpkgs.hostPlatform = {
