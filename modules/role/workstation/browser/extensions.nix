@@ -19,7 +19,6 @@
           p.dark-background-light-text
           p.i-dont-care-about-cookies
           p.clearurls
-          p.bypass-paywalls-clean
           p.ff2mpv
           p.sponsorblock
         ];
