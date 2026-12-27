@@ -7,6 +7,7 @@
       settings = {
         theme = "dark";
         cleanupPeriodDays = 36500;
+        env.CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC = "1";
       };
     };
 
