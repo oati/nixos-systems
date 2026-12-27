@@ -1,5 +1,9 @@
 { user, pkgs, ... }:
 {
+  imports = [
+    ./utils.nix
+  ];
+
   home-manager.users.${user} = { lib, ... }: {
     programs.claude-code = {
       enable = true;
