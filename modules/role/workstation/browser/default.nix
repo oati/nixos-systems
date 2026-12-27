@@ -1,4 +1,4 @@
-{ user, ... }:
+{ user, pkgs, ... }:
 {
   imports = [
     ./search-engines.nix
@@ -10,6 +10,15 @@
     {
       programs.librewolf = {
         enable = true;
+
+        package = pkgs.librewolf.overrideAttrs (prevAttrs: {
+          # add "Browser" to desktop entry name
+          desktopItem = prevAttrs.desktopItem.override (old: {
+            extraConfig = old.extraConfig or { } // {
+              X-GNOME-FullName = "LibreWolf Browser";
+            };
+          });
+        });
 
         # https://mozilla.github.io/policy-templates/
         policies = {
