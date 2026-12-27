@@ -15,7 +15,7 @@
   users.defaultUserShell = pkgs.bash;
   programs.bash.interactiveShellInit = "exec ${lib.getExe pkgs.nushell}";
 
-  home-manager.users.${user} = {
+  home-manager.users.${user} = { config, ... }: {
     programs.nushell = {
       enable = true;
 
@@ -44,6 +44,23 @@
       "nu"
       "-c"
     ];
+
+    # validate config.nu
+    home.checks =
+      let
+        configNu = config.home.file."${config.programs.nushell.configDir}/config.nu".source;
+      in
+      [
+        (pkgs.runCommand "nushell-config-check"
+          {
+            nativeBuildInputs = [ config.programs.nushell.package ];
+          }
+          ''
+            nu -c 'nu-check --debug ${configNu}'
+            touch $out
+          ''
+        )
+      ];
   };
 
   # needed to override default PAGER
