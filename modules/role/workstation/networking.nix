@@ -7,9 +7,14 @@
   };
 
   services = {
+    # multicast DNS
     avahi = {
       enable = true;
+      nssmdns4 = true;
     };
+
+    # running two mDNS stacks makes them compete for port 5353
+    resolved.settings.Resolve.MulticastDNS = false;
   };
 
   environment.etc = {
