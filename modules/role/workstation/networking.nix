@@ -1,5 +1,13 @@
-{ ... }:
+{ config, lib, ... }:
 {
+  # allows access to captive portals with strict DNS-over-TLS
+  # see `modules/core/networking.nix`
+  programs.captive-browser = lib.mkIf config.networking.wireless.iwd.enable {
+    enable = true;
+    # iwd interface name
+    interface = lib.mkDefault "wlan0";
+  };
+
   networking = {
     networkmanager = {
       enable = true;
