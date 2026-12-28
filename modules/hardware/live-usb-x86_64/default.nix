@@ -2,6 +2,7 @@
 {
   imports = [
     ../common/utils.nix
+    ../common/battery.nix
   ];
 
   nixpkgs.hostPlatform = {

@@ -17,6 +17,7 @@
     "${flakes.nixos-hardware}/framework/framework-tool.nix"
 
     ../common/utils.nix
+    ../common/battery.nix
     ../common/tpm.nix
     ../common/wifi.nix
     ../common/bluetooth.nix
