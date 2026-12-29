@@ -15,6 +15,15 @@
           y = 10;
         };
       }
+      # steam games
+      {
+        matches = [
+          { app-id = "^steam_app_[0-9]+$"; }
+        ];
+
+        variable-refresh-rate = true;
+        open-fullscreen = true;
+      }
     ];
   };
 }
