@@ -3,6 +3,7 @@
   imports = [
     ../common/utils.nix
     ../common/battery.nix
+    ../common/power-button.nix
   ];
 
   nixpkgs.hostPlatform = {

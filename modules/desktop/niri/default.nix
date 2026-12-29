@@ -37,6 +37,9 @@
   programs.xwayland.enable = true;
 
   home-manager.users.${user} = {
+    # let logind handle the power button
+    programs.niri.settings.input.power-key-handling.enable = false;
+
     home.packages = [
       pkgs.xwayland-satellite
 
