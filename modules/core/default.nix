@@ -25,7 +25,7 @@
   services.dbus.implementation = "broker";
 
   # faster shutdown
-  systemd.settings.Manager.DefaultTimeoutStopSec = "5s";
+  systemd.settings.Manager.DefaultTimeoutStopSec = "10s";
 
   # revision metadata
   system.configurationRevision = flakes.self.shortRev or flakes.self.dirtyShortRev;
