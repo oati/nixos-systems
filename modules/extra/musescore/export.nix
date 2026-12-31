@@ -15,44 +15,53 @@
           # nu
           ''
             const audio_extensions: list<string> = [mp3 wav flac ogg aac]
-            const styles_dir: path = '${stylesDir}'
+            const styles_dir: directory = ${builtins.toJSON stylesDir}
 
             # build xmlstarlet edit arguments from a .mss style file
             def build-xmlstarlet-args [
               style_file: path
-              --filter: string
+              --undo-file: path
             ]: nothing -> list<string> {
-              let xpath_filter: string = if $filter != null {
-                # handle single quotes in $filter
-                let concat_args: string = (
-                  $filter
-                  | split row "'"
-                  | each { $"'($in)'" }
-                  | str join r#', "'", '#
-                )
-                $"[. = concat\(($concat_args), \"\"\)]"
-              } else ""
-
-              open --raw $style_file
-              | from xml
-              | get content
-              | where tag == Style
-              | get 0?.content
-              | default []
-              | each { |row|
-                let value: string = $row.content.0?.content | default ""
-                [-u $"//Style/($row.tag)($xpath_filter)" -v $value]
+              # read a .mss style file into a table of tags and values
+              def read-style []: path -> table<tag: string, value: string> {
+                open --raw
+                | from xml
+                | get content
+                | where tag == Style
+                | get 0?.content
+                | default []
+                | each { {tag: $in.tag, value: ($in.content.0?.content | default "")} }
               }
-              | flatten
+
+              let style_values: table = $style_file | read-style
+
+              if $undo_file == null {
+                $style_values | each { [-u $'//Style/($in.tag)' -v $in.value] } | flatten
+              } else {
+                # only update tags set to the undo value
+                $style_values
+                | join --prefix undo_ ($undo_file | read-style) tag
+                | each { |row|
+                  # handle single quotes in the undo value
+                  let concat_args: string = $row.undo_value
+                  | str replace --all "'" `', "'", '`
+                  | $"'($in)'"
+
+                  [-u $"//Style/($row.tag)[. = concat\(($concat_args), \"\"\)]" -v $row.value]
+                }
+                | flatten
+              }
             }
 
             # patch styles in the main score and all parts of a .mscz archive in-place
             def patch-mscz-styles [
               mscz_file: path
               style_file: path
-              --filter: string
+              --undo-file: path
             ]: nothing -> nothing {
-              let xmlstarlet_args: list<string> = build-xmlstarlet-args $style_file --filter $filter
+              let xmlstarlet_args: list<string> = (
+                build-xmlstarlet-args $style_file --undo-file $undo_file
+              )
               if ($xmlstarlet_args | is-empty) {
                 return
               }
@@ -99,7 +108,9 @@
                 # avoid gtk3 platform theme trying to open a display when headless
                 QT_QPA_PLATFORMTHEME: null
                 # skip loading musesampler unless exporting audio
-                XDG_DATA_HOME: (if $is_audio { $env.XDG_DATA_HOME? } else '${pkgs.emptyDirectory}')
+                XDG_DATA_HOME: (
+                  if $is_audio { $env.XDG_DATA_HOME? } else ${builtins.toJSON pkgs.emptyDirectory}
+                )
               } {
                 if $parts {
                   let job_file: path = mktemp --suffix .json
@@ -114,9 +125,9 @@
                           ($target | path join)
                           [
                             # part prefix
-                            ($target.parent | path join $"($target.stem) - ")
+                            ($target.parent | path join $'($target.stem) - ')
                             # extension
-                            $".($target.extension)"
+                            $'.($target.extension)'
                           ]
                         ]
                       }
@@ -139,14 +150,42 @@
               source: path
               target: path
               --style: string
-              --filter-style: string
+              --undo: string
               --parts (-P)
               --dpi (-r): int
               --bitrate (-b): int
               ...mscore_args: string
             ]: nothing -> nothing {
-              if $filter_style != null and $style == null {
-                error make { msg: "--filter-style requires --style" }
+              # validate a style name and resolve it to its .mss file
+              def resolve-style [
+                flag_span: record  # span of the flag and its value, for error labels
+              ]: string -> path {
+                let name: string = $in
+                let style_names: list<string> = glob ($styles_dir | path join '*.mss')
+                | path parse | get stem
+
+                if $name not-in $style_names {
+                  error make {
+                    msg: $"invalid style '($name)'"
+                    label: {
+                      text: $'expected one of ($style_names | str join ', ')'
+                      span: $flag_span
+                    }
+                  }
+                }
+
+                {
+                  parent: $styles_dir
+                  stem: $name
+                  extension: mss
+                } | path join
+              }
+
+              if $undo != null and $style == null {
+                error make {
+                  msg: '--undo requires --style'
+                  label: { text: 'used without --style', span: (metadata $undo).span }
+                }
               }
 
               let args: list<string> = [
@@ -160,44 +199,37 @@
                 return
               }
 
-              let styles: list<string> = glob ($styles_dir | path join '*.mss')
-              | path parse | get stem
-
-              if $style not-in $styles {
-                error make {
-                  msg: $"invalid --style value '($style)': expected one of ($styles | str join ', ')"
-                }
+              let style_file: path = $style | resolve-style (metadata $style).span
+              let undo_file: oneof<path, nothing> = if $undo != null {
+                $undo | resolve-style (metadata $undo).span
               }
-
-              let style_file: path = {
-                parent: $styles_dir
-                stem: $style
-                extension: 'mss'
-              } | path join
 
               let source_ext: string = ($source | path parse).extension | str lowercase
 
               if $source_ext not-in [mscz mscx] {
-                if $filter_style != null {
-                  error make { msg: "--filter-style is only supported for .mscz and .mscx inputs" }
+                if $undo != null {
+                  error make {
+                    msg: '--undo is only supported for .mscz and .mscx inputs'
+                    label: { text: $'used with a .($source_ext) input', span: (metadata $undo).span }
+                  }
                 }
                 run-mscore $source $target [-S $style_file ...$args] --parts=$parts
                 return
               }
 
-              let temp_dir: path = mktemp -d
+              let temp_dir: directory = mktemp -d
 
               try {
-                let temp_source: path = $temp_dir | path join $"score.($source_ext)"
+                let temp_source: path = $temp_dir | path join $'score.($source_ext)'
                 cp $source $temp_source
 
                 match $source_ext {
                   mscz => {
-                    patch-mscz-styles $temp_source $style_file --filter $filter_style
+                    patch-mscz-styles $temp_source $style_file --undo-file $undo_file
                   }
                   mscx => {
                     let xmlstarlet_args: list<string> = (
-                      build-xmlstarlet-args $style_file --filter $filter_style
+                      build-xmlstarlet-args $style_file --undo-file $undo_file
                     )
                     if ($xmlstarlet_args | is-not-empty) {
                       ${lib.getExe pkgs.xmlstarlet} ed -P --inplace ...$xmlstarlet_args $temp_source
@@ -222,7 +254,7 @@
           module mscore-export {
             # list available styles
             def complete-style []: nothing -> list<string> {
-              glob ('${stylesDir}' | path join '*.mss') | path parse | get stem
+              glob (${builtins.toJSON stylesDir} | path join '*.mss') | path parse | get stem
             }
 
             # export a musescore file
@@ -230,7 +262,7 @@
               source: path                    # source score file
               target: path                    # target file (format inferred from extension)
               --style: string@complete-style  # override score style
-              --filter-style: string          # only replace style tags currently set to this value
+              --undo: string@complete-style   # only replace style tags set to this style's values
               --parts (-P)                    # export score and individual parts
               --dpi (-r): int                 # output resolution in dpi (for images)
               --bitrate (-b): int             # output bitrate in kbps (for mp3)
