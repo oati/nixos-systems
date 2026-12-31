@@ -22,6 +22,7 @@
       ./modules/hardware/peripherals/portable-monitor
       ./modules/hardware/peripherals/drawing-tablet
       ./modules/hardware/peripherals/gamepad
+      ./modules/hardware/peripherals/printers/phomemo-m832
 
       ./modules/core
       ./modules/identity/erin-pc

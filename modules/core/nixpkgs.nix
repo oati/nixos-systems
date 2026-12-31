@@ -10,6 +10,7 @@
         in
         {
           inherit (packages flakes.determinate-nix) nix;
+          inherit (packages flakes.phomemo-drivers) cups-phomemo;
           inherit (packages flakes.disko) disko;
           inherit (packages flakes.home-manager) home-manager;
           inherit (packages flakes.helix) helix;
