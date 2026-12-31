@@ -93,25 +93,6 @@ in
         "stream.properties"."resample.quality" = resampleQuality;
       };
     };
-
-    # per-device properties applied when ALSA nodes are created
-    wireplumber.extraConfig."99-alsa-low-latency" = {
-      "monitor.alsa.rules" = [
-        {
-          # find node names:
-          # ~> pw-cli list-objects Node
-          matches = [ { "node.name" = "~alsa_output.*Qudelix-5K*"; } ];
-          actions."update-props" = {
-            # open the DAC in 24-bit instead of the best format it offers
-            "audio.format" = "S24LE";
-            # suggested latency for the device node, so that
-            # the sink also asks the graph for the same cycle length.
-            # note: the graph uses the smallest suggestion.
-            "node.latency" = latency.frac;
-          };
-        }
-      ];
-    };
   };
 
   # lets pipewire request realtime scheduling, so that
