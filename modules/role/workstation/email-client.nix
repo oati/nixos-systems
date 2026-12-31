@@ -58,7 +58,7 @@
         "mail.showCondensedAddresses" = false;
 
         # network requests from mail content
-        # block all cookies (see Cookies.AllowSession policy)
+        # block all cookies
         "network.cookie.cookieBehavior" = 2;
         # don't resolve link hostnames ahead of time
         "network.dns.disablePrefetch" = true;
