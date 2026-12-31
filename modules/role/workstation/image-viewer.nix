@@ -1,6 +1,6 @@
 { user, pkgs, ... }:
 let
-  package = pkgs.image-roll;
+  package = pkgs.loupe;
 in
 {
   home-manager.users.${user} = {
