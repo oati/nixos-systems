@@ -1,5 +1,9 @@
 { user, pkgs, ... }:
 {
+  # GUI for CUPS administration
+  programs.system-config-printer.enable = true;
+
+  # printing
   services.printing = {
     enable = true;
     # redundant since CUPS creates temporary queues for printers discovered over mDNS
