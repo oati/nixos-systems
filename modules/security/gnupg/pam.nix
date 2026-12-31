@@ -1,6 +1,4 @@
 # unlock gpg keys on login
-# signal-desktop uses secret service on startup
-
 { user, ... }:
 {
   home-manager.users.${user} = {
