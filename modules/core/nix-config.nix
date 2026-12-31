@@ -1,4 +1,4 @@
-{ flakes, user, ... }:
+{ user, ... }:
 {
   nix = {
     settings = {
@@ -30,8 +30,6 @@
     channel.enable = false;
 
     registry = {
-      nixpkgs.flake = flakes.nixpkgs;
-
       templates.to = {
         type = "github";
         owner = "oati";
