@@ -24,5 +24,10 @@
     };
   };
 
-  networking.networkmanager.dns = "systemd-resolved";
+  networking.networkmanager = {
+    # required for `systemd-resolved = false` to take effect
+    dns = lib.mkForce "none";
+    # stop networkmanager from pushing DHCP DNS onto resolved
+    settings.main.systemd-resolved = false;
+  };
 }
