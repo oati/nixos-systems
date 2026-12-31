@@ -34,8 +34,11 @@
     '')
   ];
 
-  intransience.datastores.system.files = [
-    "/var/lib/secrets"
+  intransience.datastores.system.dirs = [
+    {
+      path = "/var/lib/secrets";
+      mode = "0700";
+    }
   ];
 
   fileSystems."/var/lib/secrets" = lib.mkIf config.intransience.enable { neededForBoot = true; };
