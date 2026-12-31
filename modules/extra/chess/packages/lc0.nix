@@ -15,13 +15,13 @@
 }:
 stdenv.mkDerivation (finalAttrs: {
   pname = "lc0";
-  version = "0.32.1-unstable-2026-5-5";
+  version = "0.33.0-rc0";
 
   src = fetchFromGitHub {
     owner = "LeelaChessZero";
     repo = "lc0";
-    rev = "d8ce48258c39d331c119f8c8729374ceb3df8409";
-    hash = "sha256-bVcjO6T4CpLpGm7LnRoW5hhojgcJOe1d8pl3sKG6Gzc=";
+    tag = "v${finalAttrs.version}";
+    hash = "sha256-S/PfTUuEjQo1wr9t/TBa8NmAYkAA6FEEtgjz275cDGg=";
     fetchSubmodules = true;
   };
 
