@@ -7,6 +7,7 @@
 {
   programs.nh = {
     enable = true;
+    flake = "/etc/nixos";
   };
 
   home-manager.users.${user} = {
