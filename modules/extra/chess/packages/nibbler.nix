@@ -7,13 +7,13 @@
 }:
 stdenv.mkDerivation (finalAttrs: {
   pname = "nibbler";
-  version = "2.5.8";
+  version = "2.5.9";
 
   src = fetchFromGitHub {
     owner = "rooklift";
     repo = "nibbler";
     tag = "v${finalAttrs.version}";
-    sha256 = "sha256-wB4UjgPg7Y1jJPC6Wl10atZaVplnDL/hZyfEiq11/ck=";
+    sha256 = "sha256-fxaOGYk8w75+ydeqq+uLiSEc75paScjfi6KHTFO6Hnk=";
   };
 
   __structuredAttrs = true;
