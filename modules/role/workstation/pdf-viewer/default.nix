@@ -15,14 +15,15 @@
 
       package = pkgs.sioyek.overrideAttrs (prevAttrs: {
         pname = "sioyek-custom";
+        nativeBuildInputs = prevAttrs.nativeBuildInputs ++ [ pkgs.desktop-file-utils ];
 
         postInstall = prevAttrs.postInstall + ''
           # no default keybinds
           rm $out/share/keys.config
 
           # make desktop entry open a new window
-          substituteInPlace $out/share/applications/sioyek.desktop \
-            --replace-fail 'Exec=sioyek %f' 'Exec=sioyek --new-window %f'
+          desktop-file-edit --set-key=Exec --set-value='sioyek --new-window %f' \
+            $out/share/applications/sioyek.desktop
         '';
       });
 

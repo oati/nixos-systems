@@ -4,16 +4,13 @@ let
     name = "nautilus-custom";
     inherit (pkgs.nautilus) version meta;
     paths = [ pkgs.nautilus ];
+    nativeBuildInputs = [ pkgs.desktop-file-utils ];
 
     # make desktop entry open in new window
     # by removing DBusActivatable=true since it ignores Exec
     postBuild = ''
-      pushd $out/share/applications
-      rm org.gnome.Nautilus.desktop
-      substitute ${pkgs.nautilus}/share/applications/org.gnome.Nautilus.desktop \
-        org.gnome.Nautilus.desktop \
-        --replace-fail $'DBusActivatable=true\n' ""
-      popd
+      desktop-file-edit --remove-key=DBusActivatable \
+        $out/share/applications/org.gnome.Nautilus.desktop
     '';
   };
 in
