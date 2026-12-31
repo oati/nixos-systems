@@ -15,12 +15,13 @@ let
   fishCompletions =
     pkgs.runCommand "fish-completions"
       {
-        nativeBuildInputs = [ pkgs.fish ];
+        nativeBuildInputs = [
+          pkgs.fish
+          pkgs.writableTmpDirAsHomeHook
+        ];
         env.MANPATH = "${manPages}/share/man";
       }
       ''
-        export HOME=$TMPDIR
-
         fish -c fish_update_completions
 
         mkdir -p $out
