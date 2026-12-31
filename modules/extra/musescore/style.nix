@@ -59,6 +59,10 @@ let
 
   defaultFonts = lib.mapAttrs (_: _: scoreTextFont) upstreamFonts;
 
+  upstreamStyle = upstreamFonts // {
+    lyricsMinDistance = 0.25;
+  };
+
   defaultStyle = defaultFonts // {
     lyricsMinDistance = 1;
   };
@@ -111,7 +115,7 @@ in
 {
   home-manager.users.${user} = {
     xdg.configFile = {
-      "MuseScore/styles/upstream.mss".source = mkStyle "upstream" upstreamFonts;
+      "MuseScore/styles/upstream.mss".source = mkStyle "upstream" upstreamStyle;
       "MuseScore/styles/default.mss".source = mkStyle "default" defaultStyle;
     };
   };
