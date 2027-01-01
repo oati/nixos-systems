@@ -9,21 +9,23 @@
     ./packages
   ];
 
-  home-manager.users.${user} = {
+  home-manager.users.${user} = { config, ... }: {
     home.packages = with pkgs; [
       nibbler
       lc0
     ];
 
+    # https://lczero.org/dev/wiki/networks/
+    xdg.configFile."lc0/network".source = pkgs.fetchurl {
+      url = "https://storage.lczero.org/files/networks-contrib/big-transformers/BT4-1740.pb.gz";
+      hash = "sha256-SpfZHJHnun0nuxLP1tOZdaeBk3I5ZHmGlDHLtHmpf8s=";
+    };
+
     xdg.configFile."Nibbler/engines.json".text = builtins.toJSON {
       ${builtins.unsafeDiscardStringContext (lib.getExe pkgs.lc0)} = {
         args = [ ];
         options = {
-          # https://lczero.org/dev/wiki/networks/
-          WeightsFile = pkgs.fetchurl {
-            url = "https://storage.lczero.org/files/networks-contrib/big-transformers/BT4-1740.pb.gz";
-            hash = "sha256-SpfZHJHnun0nuxLP1tOZdaeBk3I5ZHmGlDHLtHmpf8s=";
-          };
+          WeightsFile = "${config.xdg.configHome}/lc0/network";
           Backend = "onnx-migraphx";
         };
         search_nodes = null;
