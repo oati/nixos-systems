@@ -7,6 +7,8 @@
   home-manager.users.${user} = { lib, ... }: {
     programs.claude-code = {
       enable = true;
+      # allow temporary settings
+      mutableSettings = true;
 
       settings = {
         theme = "dark";
