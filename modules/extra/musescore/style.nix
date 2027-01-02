@@ -61,10 +61,15 @@ let
 
   upstreamStyle = upstreamFonts // {
     lyricsMinDistance = 0.25;
+    lyricsOddFontSize = 10;
+    lyricsEvenFontSize = 10;
   };
 
   defaultStyle = defaultFonts // {
-    lyricsMinDistance = 1;
+    # weird numbers to avoid false positives for `mscore-export --undo`
+    lyricsMinDistance = 0.81;
+    lyricsOddFontSize = 9.1;
+    lyricsEvenFontSize = 9.1;
   };
 
   genStyle =
