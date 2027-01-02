@@ -68,13 +68,13 @@
     programs.nushell.extraConfig =
       # nu
       ''
-        # keep the system from sleeping while a command runs, or until Ctrl+C
-        # the screen still locks when idle
+        # keep the system from sleeping or triggering idle timeouts
+        # while a command runs or until Ctrl+C
         def --wrapped insomnia [...command: string] {
           let command = if ($command | is-empty) { [sleep infinity] } else { $command }
           (
             systemd-inhibit
-            --what=sleep
+            --what=sleep:idle
             --who=insomnia
             $"--why=($command | str join (char space))"
             ...$command
