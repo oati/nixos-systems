@@ -14,6 +14,11 @@
     ];
   };
 
+  # run suspend-on-battery while power is disconnected (see below)
+  services.udev.extraRules = ''
+    SUBSYSTEM=="power_supply", ATTR{type}=="Mains", ATTR{online}=="0", TAG+="systemd", ENV{SYSTEMD_USER_WANTS}+="suspend-on-battery.service"
+  '';
+
   home-manager.users.${user} = {
     services.swayidle = {
       enable = true;
@@ -38,31 +43,38 @@
           timeout = 6 * 60;
           command = "${lib.getExe config.programs.niri.package} msg action power-off-monitors";
         }
-        {
-          # suspend on battery only
-          timeout = 15 * 60;
-          command = toString (
-            pkgs.writers.writeNu "suspend-on-battery"
-              # nu
-              ''
-                let on_battery: bool = (
-                  ${lib.getExe' config.systemd.package "busctl"}
-                  --json=short
-                  get-property
-                  org.freedesktop.UPower
-                  /org/freedesktop/UPower
-                  org.freedesktop.UPower
-                  OnBattery
-                  | from json | get data
-                )
-
-                if $on_battery {
-                  ${lib.getExe' config.systemd.package "systemctl"} suspend
-                }
-              ''
-          );
-        }
       ];
+    };
+
+    # separate swayidle that only runs on battery
+    systemd.user.services.suspend-on-battery = {
+      Unit = {
+        Description = "Suspend when idle on battery";
+        # stop when udev no longer wants this
+        StopWhenUnneeded = true;
+        # keep udev's start job when default.target is isolated at login
+        IgnoreOnIsolate = true;
+        # keep retrying until the compositor is up
+        StartLimitIntervalSec = 0;
+      };
+      Service = {
+        # swayidle runs commands with sh
+        Environment = [ "PATH=${lib.makeBinPath [ pkgs.bash ]}" ];
+        ExecStart =
+          let
+            # suspend on battery
+            timeout = 15 * 60;
+          in
+          lib.concatStringsSep " " [
+            (lib.getExe pkgs.swayidle)
+            "-w"
+            # needed to respect idle inhibitors
+            "idlehint ${toString timeout}"
+            "timeout ${toString timeout} '${lib.getExe' config.systemd.package "systemctl"} suspend'"
+          ];
+        Restart = "always";
+        RestartSec = 5;
+      };
     };
 
     programs.nushell.extraConfig =
